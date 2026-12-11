@@ -44,6 +44,17 @@ func (r *KeystoneServiceReconciler) GetClient() client.Client {
 	return r.Client
 }
 
+// ServiceUserRoles returns the Keystone roles that are granted to the user of a
+// KeystoneService in the "service" project.
+//
+// The "service" role is enough for a service to authenticate and to be
+// recognized as a service in the service project. Granting "admin" as well
+// would hand every service user full administrative rights in that project for
+// no functional benefit, so it is deliberately not granted.
+func ServiceUserRoles() []string {
+	return []string{"service"}
+}
+
 // GetKClient -
 func (r *KeystoneServiceReconciler) GetKClient() kubernetes.Interface {
 	return r.Kclient
@@ -489,7 +500,9 @@ func (r *KeystoneServiceReconciler) reconcileUser(
 ) (reconcile.Result, error) {
 	log := r.GetLogger(ctx)
 	log.Info("Reconciling User", "User", instance.Spec.ServiceUser)
-	roleNames := []string{"admin", "service"}
+	// Service users need only the "service" role in the service project; the
+	// redundant "admin" grant was dropped, see ServiceUserRoles.
+	roleNames := ServiceUserRoles()
 
 	// get the password of the service user from the secret
 	password, ctrlResult, err := secret.GetDataFromSecret(
